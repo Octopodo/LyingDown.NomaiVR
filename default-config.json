@@ -3,6 +3,22 @@
   "settings": {
     "Invert Pitch": false,
     "Invert Yaw": false,
-    "Invert Roll": false
+    "Invert Roll": false,
+    "Rotation Speed": {
+      "type": "slider",
+      "title": "Rotation Speed (%)",
+      "tooltip": "View rotation per degree of controller movement. At 100%, one degree of movement turns the view by one degree.",
+      "min": 25,
+      "max": 300,
+      "value": 100
+    },
+    "Rotation Smoothing": {
+      "type": "slider",
+      "title": "Rotation Smoothing (ms)",
+      "tooltip": "Higher values smooth sudden changes in rotation speed and add some lag. Set to zero for direct response.",
+      "min": 0,
+      "max": 250,
+      "value": 80
+    }
   }
 }

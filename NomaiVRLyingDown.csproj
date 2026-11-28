@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>NomaiVRLyingDown</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <OwmlDir Condition="'$(OwmlDir)' == ''">$(APPDATA)\OuterWildsModManager\OWML</OwmlDir>
     <NomaiVrDir Condition="'$(NomaiVrDir)' == ''">$(OwmlDir)\Mods\Raicuparta.NomaiVR</NomaiVrDir>
     <GameManagedDir Condition="'$(GameManagedDir)' == ''">$(OwmlDir)</GameManagedDir>

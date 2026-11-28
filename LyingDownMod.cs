@@ -16,6 +16,8 @@ namespace NomaiVRLyingDown
         private const float TapDuration = 0.22f;
         private const float DoubleTapGap = 0.35f;
         private const float DragThreshold = 2f;
+        private const float MinimumHandSeparation = 0.08f;
+        private const float MinimumFrameRotationDot = 0.866f; // About 60 degrees between samples.
         private const float ResetSpeed = 240f;
         private static readonly uint DigitalDataSize = (uint)Marshal.SizeOf(typeof(InputDigitalActionData_t));
         private static readonly MethodInfo SetManifest = AccessTools.Method(typeof(CVRInput), nameof(CVRInput.SetActionManifestPath));
@@ -33,6 +35,8 @@ namespace NomaiVRLyingDown
         private Quaternion rotationAxes = Quaternion.identity;
         private Quaternion viewRotation = Quaternion.identity;
         private Vector3 rotationDirection = Vector3.one;
+        private float rotationSpeed = 1f;
+        private float rotationSmoothing = 0.08f;
         private bool resetting;
 
         private bool releaseRequired = true;
@@ -41,7 +45,22 @@ namespace NomaiVRLyingDown
         private float pressedAt;
         private float tapExpires = float.NegativeInfinity;
         private Vector3 pendingRotation;
-        private Quaternion lastHandRotation;
+        private Vector3 rotationVelocity;
+        private WheelPose lastWheelPose;
+
+        private readonly struct WheelPose
+        {
+            internal readonly Vector3 Axle;
+            internal readonly Quaternion LeftRotation;
+            internal readonly Quaternion RightRotation;
+
+            internal WheelPose(Vector3 axle, Quaternion leftRotation, Quaternion rightRotation)
+            {
+                Axle = axle;
+                LeftRotation = leftRotation;
+                RightRotation = rightRotation;
+            }
+        }
 
         public override void Configure(IModConfig config)
         {
@@ -49,6 +68,8 @@ namespace NomaiVRLyingDown
                 config.GetSettingsValue<bool>("Invert Pitch") ? -1f : 1f,
                 config.GetSettingsValue<bool>("Invert Yaw") ? -1f : 1f,
                 config.GetSettingsValue<bool>("Invert Roll") ? -1f : 1f);
+            rotationSpeed = Mathf.Clamp(config.GetSettingsValue<float>("Rotation Speed"), 25f, 300f) * 0.01f;
+            rotationSmoothing = Mathf.Clamp(config.GetSettingsValue<float>("Rotation Smoothing"), 0f, 250f) * 0.001f;
 
             if (harmony != null) return;
 
@@ -96,19 +117,19 @@ namespace NomaiVRLyingDown
                 SetRotation(resetting ? Quaternion.RotateTowards(viewRotation, Quaternion.identity, step) : Quaternion.identity);
             }
 
-            if (!TryReadInput(out var leftTouched, out var rightTouched, out var handRotation))
+            if (!TryReadInput(out var leftTouched, out var rightTouched, out var wheelPose))
             {
                 CancelGesture();
                 return;
             }
 
-            UpdateGesture(leftTouched, rightTouched, handRotation);
+            UpdateGesture(leftTouched, rightTouched, wheelPose);
         }
 
-        private bool TryReadInput(out bool leftTouched, out bool rightTouched, out Quaternion handRotation)
+        private bool TryReadInput(out bool leftTouched, out bool rightTouched, out WheelPose wheelPose)
         {
             leftTouched = rightTouched = false;
-            handRotation = Quaternion.identity;
+            wheelPose = default;
             if (!SteamVR_Input.initialized || OpenVR.System?.IsInputAvailable() != true) return false;
 
             var input = OpenVR.Input;
@@ -119,15 +140,21 @@ namespace NomaiVRLyingDown
                 !TryReadTouch(input, rightTouchHandle, out rightTouched)) return false;
 
             if (!leftTouched || !rightTouched) return true;
-            var pose = SteamVR_Actions.default_LeftHand;
-            var source = SteamVR_Input_Sources.Any; // NomaiVR's left-hand action only has a left-hand pose binding.
-            if (pose == null || !pose.GetActive(source) || !pose.GetPoseIsValid(source) ||
-                !pose.GetDeviceIsConnected(source)) return false;
+            var leftPose = SteamVR_Actions.default_LeftHand;
+            var rightPose = SteamVR_Actions.default_RightHand;
+            const SteamVR_Input_Sources source = SteamVR_Input_Sources.Any;
+            if (!IsTracked(leftPose, source) || !IsTracked(rightPose, source)) return false;
 
-            // This pose is in tracking space, before the rig's added rotation.
-            handRotation = pose.GetLocalRotation(source);
+            // Use raw tracking-space poses so applying the view offset cannot feed back into the gesture.
+            var handSpan = rightPose.GetLocalPosition(source) - leftPose.GetLocalPosition(source);
+            if (handSpan.sqrMagnitude < MinimumHandSeparation * MinimumHandSeparation) return false;
+
+            wheelPose = new WheelPose(handSpan.normalized, leftPose.GetLocalRotation(source), rightPose.GetLocalRotation(source));
             return true;
         }
+
+        private static bool IsTracked(SteamVR_Action_Pose pose, SteamVR_Input_Sources source) =>
+            pose != null && pose.GetActive(source) && pose.GetPoseIsValid(source) && pose.GetDeviceIsConnected(source);
 
         private static bool TryReadTouch(CVRInput input, ulong handle, out bool touched)
         {
@@ -137,7 +164,7 @@ namespace NomaiVRLyingDown
             return result == EVRInputError.None && data.bActive;
         }
 
-        private void UpdateGesture(bool leftTouched, bool rightTouched, Quaternion handRotation)
+        private void UpdateGesture(bool leftTouched, bool rightTouched, WheelPose wheelPose)
         {
             if (releaseRequired)
             {
@@ -173,29 +200,32 @@ namespace NomaiVRLyingDown
                 chordHeld = true;
                 dragging = false;
                 pressedAt = now;
-                lastHandRotation = handRotation;
-                pendingRotation = Vector3.zero;
+                lastWheelPose = wheelPose;
+                pendingRotation = rotationVelocity = Vector3.zero;
                 resetting = false;
                 if (viewRotation.Equals(Quaternion.identity)) CapturePivotAndAxes();
                 return;
             }
 
-            var difference = handRotation * Quaternion.Inverse(lastHandRotation);
-            if (Time.unscaledDeltaTime > 0.15f || Mathf.Abs(difference.w) < 0.866f)
+            var deltaTime = Time.unscaledDeltaTime;
+            if (deltaTime > 0.15f || !TryGetWheelRotation(lastWheelPose, wheelPose, out var difference))
             {
                 CancelGesture();
                 return;
             }
 
-            lastHandRotation = handRotation;
+            if (deltaTime <= 0f) return;
+            lastWheelPose = wheelPose;
             var axis = new Vector3(difference.x, difference.y, difference.z);
             var axisLength = axis.magnitude;
-            if (axisLength == 0f) return;
+            var delta = Vector3.zero;
+            if (axisLength > 0f)
+            {
+                var angle = 2f * Mathf.Atan2(axisLength, Mathf.Abs(difference.w)) * Mathf.Rad2Deg;
+                var direction = difference.w < 0f ? -1f : 1f;
+                delta = Quaternion.Inverse(rotationAxes) * axis * (direction * angle / axisLength);
+            }
 
-            // Use the shortest frame-to-frame rotation, with the view moving opposite to the controller.
-            var angle = 2f * Mathf.Atan2(axisLength, Mathf.Abs(difference.w)) * Mathf.Rad2Deg;
-            var direction = difference.w < 0f ? 1f : -1f;
-            var delta = Quaternion.Inverse(rotationAxes) * axis * (direction * angle / axisLength);
             if (!dragging)
             {
                 pendingRotation += delta;
@@ -205,10 +235,39 @@ namespace NomaiVRLyingDown
                 delta = pendingRotation * (1f - DragThreshold / distance);
             }
 
-            delta = Vector3.Scale(delta, rotationDirection);
-            // Compose directly so yaw and roll stay independent even after a 90-degree pitch.
+            delta = Vector3.Scale(delta, rotationDirection) * rotationSpeed;
+            var blend = rotationSmoothing > 0f ? 1f - Mathf.Exp(-deltaTime / rotationSmoothing) : 1f;
+            rotationVelocity = Vector3.Lerp(rotationVelocity, delta / deltaTime, blend);
+            delta = rotationVelocity * deltaTime;
+            if (delta == Vector3.zero) return;
+
             var adjustment = Quaternion.AngleAxis(delta.magnitude, rotationAxes * delta.normalized);
             SetRotation((adjustment * viewRotation).normalized);
+        }
+
+        private static bool TryGetWheelRotation(WheelPose previous, WheelPose current, out Quaternion rotation)
+        {
+            rotation = Quaternion.identity;
+            var left = current.LeftRotation * Quaternion.Inverse(previous.LeftRotation);
+            var right = current.RightRotation * Quaternion.Inverse(previous.RightRotation);
+            if (Vector3.Dot(previous.Axle, current.Axle) < 0.5f ||
+                Mathf.Abs(left.w) < MinimumFrameRotationDot || Mathf.Abs(right.w) < MinimumFrameRotationDot)
+                return false;
+
+            // The hand positions steer the wheel. Wrist motion supplies the tilt about the line between them.
+            var swing = Quaternion.FromToRotation(previous.Axle, current.Axle);
+            var inverseSwing = Quaternion.Inverse(swing);
+            var tilt = (GetSignedTwist(left * inverseSwing, current.Axle) +
+                        GetSignedTwist(right * inverseSwing, current.Axle)) * 0.5f;
+            rotation = Quaternion.AngleAxis(tilt, current.Axle) * swing;
+            return true;
+        }
+
+        private static float GetSignedTwist(Quaternion rotation, Vector3 axis)
+        {
+            var projection = Vector3.Dot(new Vector3(rotation.x, rotation.y, rotation.z), axis);
+            var sign = rotation.w < 0f ? -1f : 1f;
+            return 2f * Mathf.Atan2(sign * projection, Mathf.Abs(rotation.w)) * Mathf.Rad2Deg;
         }
 
         private void CancelGesture()

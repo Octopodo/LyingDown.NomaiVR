@@ -10,7 +10,8 @@ NomaiVR Lying Down is a free, unofficial add-on that lets you rotate the view in
 
 ## Features
 
-- Adjust and lock pitch, yaw and roll.
+- Adjust and lock pitch, yaw and roll with a two-handed steering-wheel gesture.
+- Set the rotation speed and smoothing in the in-game mod options.
 - Invert any axis independently in the in-game mod options.
 - Return all three axes to the neutral orientation with a double tap.
 - Keep the camera and hands in sync with 6DOF tracking.
@@ -26,12 +27,10 @@ NomaiVR Lying Down is a free, unofficial add-on that lets you rotate the view in
 
 | Action | Gesture |
 | --- | --- |
-| Adjust the view | Rest both thumbs on the capacitive thumbrests next to the face buttons. Keep contact and tilt the left controller up or down for pitch, turn it left or right for yaw, or twist it along its length for roll. Lift either thumb to lock the view. |
-| Reset the view | Keep your left thumb on its thumbrest and the left controller still. Tap the right thumbrest twice quickly. |
+| Adjust the view | Hold the controllers apart as if gripping a steering wheel and rest both thumbs on the capacitive thumbrests. Tilt both wrists together for pitch, move one hand forward and the other back for yaw, or raise one hand and lower the other for roll. Lift either thumb to lock the view. |
+| Reset the view | Keep both controllers still and your left thumb on its thumbrest. Tap the right thumbrest twice quickly. |
 
-![Two-panel guide showing both thumbs on the thumbrests for tilt adjustment and a right-thumb double tap for reset](docs/img/Usage_LayingDown_NomaiVR.png)
-
-Under **NomaiVR Lying Down** in the in-game mod options, use **Invert Pitch**, **Invert Yaw** and **Invert Roll** to reverse controller input for each axis. The boxes are unchecked by default. Changes apply to subsequent controller movements.
+Under **NomaiVR Lying Down** in the in-game mod options, adjust **Rotation Speed (%)** from 25% to 300% to control how far the view turns per degree of movement. It defaults to 100%. **Rotation Smoothing (ms)** ranges from 0 to 250 ms and defaults to 80 ms. A higher value reduces abrupt changes and adds some lag. Set it to 0 for an immediate response. **Invert Pitch**, **Invert Yaw** and **Invert Roll** reverse controller input independently. These settings apply to the steering gesture.
 
 The thumbrests are touch surfaces separate from the sticks and face buttons. NomaiVR already uses the left grip and trigger for grabbing, roll mode, downward thrust and pinch. This add-on uses two spare touch inputs so the default exploration, flight and tool actions keep their bindings. [NomaiVR's Oculus Touch bindings](https://github.com/Raicuparta/nomai-vr/blob/2.10.0/Unity/Assets/StreamingAssets/SteamVR/oculus_touch.json)
 
