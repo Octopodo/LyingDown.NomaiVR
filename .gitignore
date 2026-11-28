@@ -1,3 +1,11 @@
 bin/
 obj/
 dist/
+.vs/
+.idea/
+*.user
+*.suo
+*.dll
+*.pdb
+*.nupkg
+*.zip

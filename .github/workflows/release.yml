@@ -1,0 +1,52 @@
+name: Create Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: draft-release
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Download build references
+        shell: pwsh
+        run: |
+          $references = Join-Path $env:RUNNER_TEMP 'lying-down-references'
+          New-Item -ItemType Directory -Path $references | Out-Null
+          function Get-ReferenceArchive($name, $url, $sha256) {
+            $zip = Join-Path $references "$name.zip"
+            Invoke-WebRequest -Uri $url -OutFile $zip
+            if ((Get-FileHash -LiteralPath $zip).Hash -ne $sha256) {
+              throw "Unexpected SHA-256 for $name."
+            }
+            Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $references $name)
+          }
+          Get-ReferenceArchive 'OWML' 'https://github.com/ow-mods/owml/releases/download/2.16.3/OWML.zip' '6AAFFDC7E958FE05F8C096E1EB69A0B6241FACADBEF624177D7573089B9BD2ED'
+          Get-ReferenceArchive 'NomaiVR' 'https://github.com/Raicuparta/nomai-vr/releases/download/2.10.0/Raicuparta.NomaiVR.zip' 'F7D5DB037C3C14D38C9CB8C89C91EF9C51AF80AE3136017DE585D381E6741AF4'
+      - name: Build and package
+        shell: pwsh
+        run: |
+          $references = Join-Path $env:RUNNER_TEMP 'lying-down-references'
+          ./scripts/package.ps1 -OwmlDir (Join-Path $references 'OWML') -NomaiVrDir (Join-Path $references 'NomaiVR')
+      - name: Create draft GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        run: |
+          $manifest = Get-Content -LiteralPath manifest.json -Raw | ConvertFrom-Json
+          $tag = "v$($manifest.version)"
+          gh release create $tag "./dist/$($manifest.uniqueName).zip" --draft --target $env:RELEASE_COMMIT --title "$($manifest.name) $($manifest.version)" --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw "Could not create draft release $tag." }

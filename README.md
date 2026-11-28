@@ -1,32 +1,63 @@
+![NomaiVR Lying Down banner showing a reclining VR player beneath an Outer Wilds-inspired night sky](docs/img/Banner_LayingDown_NomaiVR.png)
+
 # NomaiVR Lying Down
 
-Mod independiente de Outer Wilds para ajustar el pitch de NomaiVR jugando tumbado con Meta Quest por PCVR. Compilado con NomaiVR 2.10.0 y OWML 2.16.3.
+## Overview
 
-## Controles
+NomaiVR Lying Down is a free, unofficial add-on that lets you tilt the view in Outer Wilds VR to suit a reclined or lying-down play position. The pitch offset rotates the camera and both hands together around a head pivot. The mod captures that pivot when adjustment begins from 0° and captures it again when the VR rig is rebuilt.
 
-- **Ajustar**. Apoya ambos pulgares en las superficies capacitivas de descanso de los mandos Touch. Mantén el contacto e inclina el mando izquierdo hacia arriba o abajo. Al retirar cualquiera de los pulgares, el ángulo queda fijo. Puedes repetir el gesto hasta llegar a ±180°.
-- **Restablecer**. Mantén el pulgar izquierdo en su superficie y da dos toques rápidos con el derecho, con el mando izquierdo quieto. La vista vuelve suavemente a 0°.
+![Illustrated overview of how tilting the NomaiVR rig changes the view for a reclining player](docs/img/Mod_objective_LayingDown_NomaiVR.png)
 
-Las superficies de descanso (`thumbrest`) son las zonas capacitivas junto a los botones, separadas de los joysticks. El grip izquierdo activa el agarre y el modo de alabeo, y el gatillo izquierdo controla el empuje hacia abajo y la pinza. El mod añade dos acciones de contacto libres en el binding de Quest y conserva las asignaciones de exploración, nave y herramientas. [Binding original de Oculus Touch](https://github.com/Raicuparta/nomai-vr/blob/master/Unity/Assets/StreamingAssets/SteamVR/oculus_touch.json)
+## Features
 
-El pitch se aplica a un padre común de la cámara y de las manos. El pivote se captura en la cabeza al empezar el ajuste desde 0° y se vuelve a capturar al reconstruir el rig. Así se conserva el tracking 6DOF y el ángulo persiste entre escenas y reinicios del bucle durante la partida.
+- Adjust and lock the pitch anywhere from −180° to +180°.
+- Return smoothly to 0° with a double tap.
+- Keep the camera and hands in sync with 6DOF tracking.
+- Carry the pitch setting across scene changes and loop resets within the same game session.
 
-## Instalación
+## Requirements
 
-1. Instala OWML y NomaiVR con Outer Wilds Mod Manager.
-2. Extrae la carpeta `LyingDown.NomaiVR` de `dist/LyingDown.NomaiVR.zip` en `%APPDATA%\OuterWildsModManager\OWML\Mods`.
-3. Conecta el Quest a SteamVR y arranca el juego desde el Mod Manager. Usa el binding predeterminado de Oculus Touch. El gesto requiere que el enlace PCVR exponga el sensor `thumbrest` de cada mando a SteamVR.
+- Outer Wilds for PC. Echoes of the Eye is optional.
+- [Outer Wilds Mod Manager](https://outerwildsmods.com/mod-manager/), [OWML](https://github.com/ow-mods/owml) and [NomaiVR](https://github.com/Raicuparta/nomai-vr).
+- A Meta Quest PCVR connection that exposes both Touch controller thumbrest sensors to SteamVR.
 
-Si usas un binding personalizado, puedes añadir en SteamVR las acciones **Lying Down: Left Thumb Rest** y **Lying Down: Right Thumb Rest** como contactos de los dos reposapulgares. El mod genera sus archivos adicionales de SteamVR en su propia carpeta.
+## Controls
 
-## Compilación
+| Action | Gesture |
+| --- | --- |
+| Adjust pitch | Rest both thumbs on the capacitive thumbrests next to the face buttons. Keep contact and tilt the left controller up or down. Lift either thumb to lock the angle. Repeat as needed. |
+| Reset to 0° | Keep your left thumb on its thumbrest and the left controller still. Tap the right thumbrest twice quickly. |
 
-Con el SDK de .NET, el Developer Pack de .NET Framework 4.8 y NomaiVR instalado, ejecuta lo siguiente en PowerShell.
+![Two-panel guide showing both thumbs on the thumbrests for tilt adjustment and a right-thumb double tap for reset](docs/img/Usage_LayingDown_NomaiVR.png)
+
+The thumbrests are touch surfaces separate from the sticks and face buttons. NomaiVR already uses the left grip and trigger for grabbing, roll mode, downward thrust and pinch. This add-on uses two spare touch inputs so the default exploration, flight and tool actions keep their bindings. [NomaiVR's Oculus Touch bindings](https://github.com/Raicuparta/nomai-vr/blob/2.10.0/Unity/Assets/StreamingAssets/SteamVR/oculus_touch.json)
+
+## Installation
+
+1. Install OWML and NomaiVR through Outer Wilds Mod Manager.
+2. Download **LyingDown.NomaiVR.zip** from [Releases](https://github.com/Octopodo/LyingDown.NomaiVR/releases). In Mod Manager, use **Install From** with the release ZIP URL. For manual installation, extract the included **LyingDown.NomaiVR** folder into **%APPDATA%\OuterWildsModManager\OWML\Mods**.
+3. Connect the headset to SteamVR, select the default Oculus Touch binding, and start the game from Mod Manager.
+
+## Compatibility
+
+The project has been built against **NomaiVR 2.10.0** and **OWML 2.16.3**. Gameplay and thumbrest detection still need validation on connected Quest hardware. Thumbrest support depends on what the PCVR connection passes to SteamVR.
+
+If you use a custom SteamVR binding, assign **Lying Down: Left Thumb Rest** and **Lying Down: Right Thumb Rest** to the corresponding touch inputs. The add-on generates its extended SteamVR manifest and bindings in its own mod folder.
+
+## Building from source
+
+Install the .NET SDK, the .NET Framework 4.8 Developer Pack and NomaiVR. Build from the repository root in PowerShell.
 
 ```powershell
 dotnet build .\NomaiVRLyingDown.csproj -c Release
 ```
 
-El resultado se guarda en `bin/Release/net48`. Para instalar una compilación propia, copia `NomaiVRLyingDown.dll`, `manifest.json` y `default-config.json` en `OWML/Mods/LyingDown.NomaiVR`.
+The build writes to **bin/Release/net48**. Copy **NomaiVRLyingDown.dll**, **manifest.json** and **default-config.json** into **OWML/Mods/LyingDown.NomaiVR** to install a local build. If your installation uses different paths, pass **-p:OwmlDir=…**, **-p:NomaiVrDir=…** and **-p:GameManagedDir=…** as needed. **GameManagedDir** points to the game's **OuterWilds_Data/Managed** folder.
 
-Si las rutas difieren de las del Mod Manager, puedes indicar `-p:OwmlDir=…`, `-p:NomaiVrDir=…` y `-p:GameManagedDir=…`. `GameManagedDir` apunta a `OuterWilds_Data/Managed` del juego.
+Run **.\scripts\package.ps1** to build and create **dist/LyingDown.NomaiVR.zip**. The GitHub Actions **Create Release** workflow attaches the ZIP to a draft release.
+
+## Credits and License
+
+Thanks to Raicuparta, Artum and the NomaiVR contributors, and to the OWML and Mod Manager teams.
+
+The mod's source code is licensed under the [MIT License](LICENSE). Third-party artwork, trademarks and game material retain their respective rights. This fan project is independent of Mobius Digital and the NomaiVR team. [Mobius Digital Fan Content Policy](https://www.mobiusdigitalgames.com/fan-content-policy.html)
