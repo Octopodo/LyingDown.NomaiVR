@@ -54,7 +54,7 @@ dotnet build .\NomaiVRLyingDown.csproj -c Release
 
 The build writes to **bin/Release/net48**. Copy **NomaiVRLyingDown.dll**, **manifest.json** and **default-config.json** into **OWML/Mods/LyingDown.NomaiVR** to install a local build. If your installation uses different paths, pass **-p:OwmlDir=…**, **-p:NomaiVrDir=…** and **-p:GameManagedDir=…** as needed. **GameManagedDir** points to the game's **OuterWilds_Data/Managed** folder.
 
-Run **.\scripts\package.ps1** to build and create **dist/LyingDown.NomaiVR.zip**. The GitHub Actions **Create Release** workflow attaches the ZIP to a draft release.
+Run **.\scripts\package.ps1** to build and create **dist/LyingDown.NomaiVR.zip**. The GitHub Actions **Create Release** workflow attaches the ZIP to a draft release and links to it in the run summary. Sign in with write access to review the draft.
 
 ## Credits and License
 

@@ -48,5 +48,7 @@ jobs:
         run: |
           $manifest = Get-Content -LiteralPath manifest.json -Raw | ConvertFrom-Json
           $tag = "v$($manifest.version)"
-          gh release create $tag "./dist/$($manifest.uniqueName).zip" --draft --target $env:RELEASE_COMMIT --title "$($manifest.name) $($manifest.version)" --generate-notes
+          $releaseUrl = gh release create $tag "./dist/$($manifest.uniqueName).zip" --draft --target $env:RELEASE_COMMIT --title "$($manifest.name) $($manifest.version)" --generate-notes
           if ($LASTEXITCODE -ne 0) { throw "Could not create draft release $tag." }
+          Write-Output $releaseUrl
+          "[Open draft release $tag]($releaseUrl). Sign in with write access to review it." >> $env:GITHUB_STEP_SUMMARY
