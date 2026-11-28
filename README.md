@@ -1,4 +1,4 @@
-![NomaiVR Lying Down thumbnail](docs/img/Thumbnail_LayingDown_NomaiVR.png)
+![NomaiVR Lying Down banner showing a player reclining with a VR headset and two controllers](docs/img/Thumbnail_LayingDown_NomaiVR.png)
 
 # NomaiVR Lying Down
 
@@ -6,7 +6,7 @@
 
 NomaiVR Lying Down is a free, unofficial add-on that lets you rotate the view in Outer Wilds VR to suit a reclined or lying-down play position. The rotation moves the camera and both hands together around a head pivot. The mod captures that pivot when adjustment starts from the neutral orientation and again when the VR rig is rebuilt.
 
-![Illustrated overview of how tilting the NomaiVR rig changes the view for a reclining player](docs/img/Mod_objective_LayingDown_NomaiVR.png)
+![Example of rotating the view, camera and both hands around the head pivot for reclining play](docs/img/Mod_objective_LayingDown_NomaiVR.png)
 
 ## Features
 
@@ -25,10 +25,19 @@ NomaiVR Lying Down is a free, unofficial add-on that lets you rotate the view in
 
 ## Controls
 
-| Action | Gesture |
-| --- | --- |
-| Adjust the view | Hold the controllers apart as if gripping a steering wheel and rest both thumbs on the capacitive thumbrests. Tilt both wrists together for pitch, move one hand forward and the other back for yaw, or raise one hand and lower the other for roll. Lift either thumb to lock the view. |
-| Reset the view | Keep both controllers still and your left thumb on its thumbrest. Tap the right thumbrest twice quickly. |
+### Adjust the view
+
+Hold the controllers apart as if gripping a steering wheel and rest both thumbs on the capacitive thumbrests. Tilt both wrists together for pitch, move one hand forward and the other back for yaw, or raise one hand and lower the other for roll. Lift either thumb to lock the view.
+
+![How to adjust pitch, yaw and roll with both controllers and lock the view by lifting either thumb](docs/img/Usage.png)
+
+### Recenter the view
+
+Keep both controllers still and your left thumb on its thumbrest. Tap the right thumbrest twice quickly.
+
+![How to reset pitch, yaw and roll by keeping the left thumb in place and double-tapping the right thumbrest](docs/img/recenter.png)
+
+### Rotation options
 
 Under **NomaiVR Lying Down** in the in-game mod options, adjust **Rotation Speed (%)** from 25% to 300% to control how far the view turns per degree of movement. It defaults to 100%. **Rotation Smoothing (ms)** ranges from 0 to 250 ms and defaults to 80 ms. A higher value reduces abrupt changes and adds some lag. Set it to 0 for an immediate response. **Invert Pitch**, **Invert Yaw** and **Invert Roll** reverse controller input independently. These settings apply to the steering gesture.
 
