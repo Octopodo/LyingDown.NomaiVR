@@ -30,8 +30,9 @@ namespace NomaiVRLyingDown
         private Transform offset;
         private Transform head;
         private Vector3 pivot;
-        private Vector3 pitchAxis = Vector3.right;
-        private float pitch;
+        private Quaternion rotationAxes = Quaternion.identity;
+        private Quaternion viewRotation = Quaternion.identity;
+        private Vector3 rotationDirection = Vector3.one;
         private bool resetting;
 
         private bool releaseRequired = true;
@@ -39,13 +40,16 @@ namespace NomaiVRLyingDown
         private bool dragging;
         private float pressedAt;
         private float tapExpires = float.NegativeInfinity;
-        private float lastTwist;
-        private float pendingPitch;
-        private Quaternion startHandRotation;
+        private Vector3 pendingRotation;
         private Quaternion lastHandRotation;
 
         public override void Configure(IModConfig config)
         {
+            rotationDirection = new Vector3(
+                config.GetSettingsValue<bool>("Invert Pitch") ? -1f : 1f,
+                config.GetSettingsValue<bool>("Invert Yaw") ? -1f : 1f,
+                config.GetSettingsValue<bool>("Invert Roll") ? -1f : 1f);
+
             if (harmony != null) return;
 
             try
@@ -87,8 +91,9 @@ namespace NomaiVRLyingDown
 
             if (resetting)
             {
-                SetPitch(Mathf.MoveTowards(pitch, 0f, ResetSpeed * Mathf.Min(Time.unscaledDeltaTime, 0.05f)));
-                resetting = pitch != 0f;
+                var step = ResetSpeed * Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+                resetting = Quaternion.Angle(viewRotation, Quaternion.identity) > step;
+                SetRotation(resetting ? Quaternion.RotateTowards(viewRotation, Quaternion.identity, step) : Quaternion.identity);
             }
 
             if (!TryReadInput(out var leftTouched, out var rightTouched, out var handRotation))
@@ -161,42 +166,49 @@ namespace NomaiVRLyingDown
                 if (now <= tapExpires)
                 {
                     CancelGesture();
-                    resetting = pitch != 0f;
+                    resetting = true;
                     return;
                 }
 
                 chordHeld = true;
                 dragging = false;
                 pressedAt = now;
-                startHandRotation = lastHandRotation = handRotation;
-                lastTwist = pendingPitch = 0f;
+                lastHandRotation = handRotation;
+                pendingRotation = Vector3.zero;
                 resetting = false;
-                if (pitch == 0f) CapturePivotAndAxis();
+                if (viewRotation.Equals(Quaternion.identity)) CapturePivotAndAxes();
                 return;
             }
 
-            var difference = handRotation * Quaternion.Inverse(startHandRotation);
-            var twist = Vector3.Dot(new Vector3(difference.x, difference.y, difference.z), pitchAxis);
-            if (Time.unscaledDeltaTime > 0.15f || Mathf.Abs(Quaternion.Dot(handRotation, lastHandRotation)) < 0.866f ||
-                difference.w * difference.w + twist * twist < 0.01f)
+            var difference = handRotation * Quaternion.Inverse(lastHandRotation);
+            if (Time.unscaledDeltaTime > 0.15f || Mathf.Abs(difference.w) < 0.866f)
             {
                 CancelGesture();
                 return;
             }
 
-            var angle = 2f * Mathf.Atan2(twist, difference.w) * Mathf.Rad2Deg;
-            var delta = Mathf.DeltaAngle(angle, lastTwist);
-            lastTwist = angle;
             lastHandRotation = handRotation;
+            var axis = new Vector3(difference.x, difference.y, difference.z);
+            var axisLength = axis.magnitude;
+            if (axisLength == 0f) return;
+
+            // Use the shortest frame-to-frame rotation, with the view moving opposite to the controller.
+            var angle = 2f * Mathf.Atan2(axisLength, Mathf.Abs(difference.w)) * Mathf.Rad2Deg;
+            var direction = difference.w < 0f ? 1f : -1f;
+            var delta = Quaternion.Inverse(rotationAxes) * axis * (direction * angle / axisLength);
             if (!dragging)
             {
-                pendingPitch += delta;
-                if (Mathf.Abs(pendingPitch) <= DragThreshold) return;
+                pendingRotation += delta;
+                var distance = pendingRotation.magnitude;
+                if (distance <= DragThreshold) return;
                 dragging = true;
-                delta = pendingPitch - Mathf.Sign(pendingPitch) * DragThreshold;
+                delta = pendingRotation * (1f - DragThreshold / distance);
             }
 
-            SetPitch(Mathf.Clamp(pitch + delta, -180f, 180f));
+            delta = Vector3.Scale(delta, rotationDirection);
+            // Compose directly so yaw and roll stay independent even after a 90-degree pitch.
+            var adjustment = Quaternion.AngleAxis(delta.magnitude, rotationAxes * delta.normalized);
+            SetRotation((adjustment * viewRotation).normalized);
         }
 
         private void CancelGesture()
@@ -259,24 +271,23 @@ namespace NomaiVRLyingDown
 
             head = camera;
             pivot = head.localPosition;
-            SetPitch(pitch);
+            SetRotation(viewRotation);
             CancelGesture();
         }
 
-        private void CapturePivotAndAxis()
+        private void CapturePivotAndAxes()
         {
             pivot = head.localPosition;
             var right = Vector3.ProjectOnPlane(head.localRotation * Vector3.right, Vector3.up);
             if (right.sqrMagnitude < 0.01f)
                 right = Vector3.Cross(Vector3.up, head.localRotation * Vector3.forward);
-            pitchAxis = right.normalized;
+            rotationAxes = Quaternion.LookRotation(Vector3.Cross(right, Vector3.up));
         }
 
-        private void SetPitch(float degrees)
+        private void SetRotation(Quaternion rotation)
         {
-            pitch = degrees;
+            viewRotation = rotation;
             // Fix the tracked head position captured when the offset started and keep all later poses rigid.
-            var rotation = Quaternion.AngleAxis(pitch, pitchAxis);
             offset.localRotation = rotation;
             offset.localPosition = pivot - rotation * pivot;
         }

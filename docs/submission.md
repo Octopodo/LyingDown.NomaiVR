@@ -19,7 +19,7 @@ Use the [Add new mod issue form](https://github.com/ow-mods/ow-mod-db/issues/new
 
 Suggested repository description and first release summary
 
-> Adjust and lock NomaiVR’s view pitch for reclining or lying-down play in Outer Wilds PCVR.
+> Adjust and lock NomaiVR’s view pitch, yaw and roll for reclining or lying-down play in Outer Wilds PCVR.
 
 The source and manifest have no DLC requirement, and NomaiVR supports the base game. The release tag should be `v1.0.0` to match manifest version `1.0.0`. The database checks the public repository, license, latest published release, attached ZIP, manifest version and registered dependencies. [NomaiVR requirements](https://outerwildsmods.com/mods/nomaivr/) · [Database submission checker](https://github.com/ow-mods/ow-mod-db/blob/source/scripts/src/handle-mod-issue/checker.ts)
 
@@ -29,7 +29,7 @@ The form allows moderators to reject a submission based on possible AI use. It g
 
 The mod code and release preparation were AI-assisted. Confirm the provenance and permission to publish all three supplied images before submission, and accurately disclose any generative AI used in their creation. The 900 × 300 thumbnail candidate is a proportional resize of the supplied banner. The banner and overview include a recognizable Meta mark, and the artwork uses game-inspired imagery. Clear the marks and artwork or replace the affected images before publishing. Leaving the optional thumbnail field blank uses the README's first image, so the banner still needs the same review. [OWML publishing guide](https://owml.outerwildsmods.com/guides/publishing/)
 
-The overview draws a sideways horizon tilt, while the mod adjusts pitch. The controls illustration also uses inconsistent button labels. Use the written README instructions as the reference when reviewing the artwork.
+The controls illustration uses inconsistent button labels. Use the written README instructions as the reference when reviewing the artwork.
 
 Suggested disclosure for moderators
 

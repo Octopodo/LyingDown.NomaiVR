@@ -1,4 +1,8 @@
 {
   "enabled": true,
-  "settings": {}
+  "settings": {
+    "Invert Pitch": false,
+    "Invert Yaw": false,
+    "Invert Roll": false
+  }
 }

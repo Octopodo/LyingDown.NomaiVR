@@ -4,16 +4,17 @@
 
 ## Overview
 
-NomaiVR Lying Down is a free, unofficial add-on that lets you tilt the view in Outer Wilds VR to suit a reclined or lying-down play position. The pitch offset rotates the camera and both hands together around a head pivot. The mod captures that pivot when adjustment begins from 0° and captures it again when the VR rig is rebuilt.
+NomaiVR Lying Down is a free, unofficial add-on that lets you rotate the view in Outer Wilds VR to suit a reclined or lying-down play position. The rotation moves the camera and both hands together around a head pivot. The mod captures that pivot when adjustment starts from the neutral orientation and again when the VR rig is rebuilt.
 
 ![Illustrated overview of how tilting the NomaiVR rig changes the view for a reclining player](docs/img/Mod_objective_LayingDown_NomaiVR.png)
 
 ## Features
 
-- Adjust and lock the pitch anywhere from −180° to +180°.
-- Return smoothly to 0° with a double tap.
+- Adjust and lock pitch, yaw and roll.
+- Invert any axis independently in the in-game mod options.
+- Return all three axes to the neutral orientation with a double tap.
 - Keep the camera and hands in sync with 6DOF tracking.
-- Carry the pitch setting across scene changes and loop resets within the same game session.
+- Carry the view rotation across scene changes and loop resets within the same game session.
 
 ## Requirements
 
@@ -25,10 +26,12 @@ NomaiVR Lying Down is a free, unofficial add-on that lets you tilt the view in O
 
 | Action | Gesture |
 | --- | --- |
-| Adjust pitch | Rest both thumbs on the capacitive thumbrests next to the face buttons. Keep contact and tilt the left controller up or down. Lift either thumb to lock the angle. Repeat as needed. |
-| Reset to 0° | Keep your left thumb on its thumbrest and the left controller still. Tap the right thumbrest twice quickly. |
+| Adjust the view | Rest both thumbs on the capacitive thumbrests next to the face buttons. Keep contact and tilt the left controller up or down for pitch, turn it left or right for yaw, or twist it along its length for roll. Lift either thumb to lock the view. |
+| Reset the view | Keep your left thumb on its thumbrest and the left controller still. Tap the right thumbrest twice quickly. |
 
 ![Two-panel guide showing both thumbs on the thumbrests for tilt adjustment and a right-thumb double tap for reset](docs/img/Usage_LayingDown_NomaiVR.png)
+
+Under **NomaiVR Lying Down** in the in-game mod options, use **Invert Pitch**, **Invert Yaw** and **Invert Roll** to reverse controller input for each axis. The boxes are unchecked by default. Changes apply to subsequent controller movements.
 
 The thumbrests are touch surfaces separate from the sticks and face buttons. NomaiVR already uses the left grip and trigger for grabbing, roll mode, downward thrust and pinch. This add-on uses two spare touch inputs so the default exploration, flight and tool actions keep their bindings. [NomaiVR's Oculus Touch bindings](https://github.com/Raicuparta/nomai-vr/blob/2.10.0/Unity/Assets/StreamingAssets/SteamVR/oculus_touch.json)
 
