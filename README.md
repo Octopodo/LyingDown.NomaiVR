@@ -1,4 +1,4 @@
-![NomaiVR Lying Down banner showing a reclining VR player beneath an Outer Wilds-inspired night sky](docs/img/Banner_LayingDown_NomaiVR.png)
+![NomaiVR Lying Down thumbnail](docs/img/Thumbnail_LayingDown_NomaiVR.png)
 
 # NomaiVR Lying Down
 
