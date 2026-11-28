@@ -1,0 +1,9 @@
+{
+  "filename": "NomaiVRLyingDown.dll",
+  "author": "NomaiVR Lying Down contributors",
+  "name": "NomaiVR Lying Down",
+  "uniqueName": "LyingDown.NomaiVR",
+  "version": "1.0.0",
+  "owmlVersion": "2.16.3",
+  "dependencies": ["Raicuparta.NomaiVR"]
+}
