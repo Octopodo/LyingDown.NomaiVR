@@ -68,6 +68,8 @@ The build writes to **bin/Release/net48**. Copy **NomaiVRLyingDown.dll**, **mani
 
 Run **.\scripts\package.ps1** to build and create **dist/LyingDown.NomaiVR.zip**. The GitHub Actions **Create Release** workflow attaches the ZIP to a draft release and links to it in the run summary. Sign in with write access to review the draft.
 
+For a new release, update the version in **manifest.json**. The build and release tag both use that value.
+
 ## Credits and License
 
 Thanks to Raicuparta, Artum and the NomaiVR contributors, and to the OWML and Mod Manager teams.

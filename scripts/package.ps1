@@ -14,11 +14,7 @@ if ($manifest.version -cnotmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$' -o
     @($manifest.dependencies) -cnotcontains 'Raicuparta.NomaiVR') {
     throw 'Check the version, mod ID, filename and NomaiVR dependency in manifest.json.'
 }
-if (Select-String -LiteralPath $project -Pattern "<Version>$([regex]::Escape($manifest.version))</Version>" -Quiet) {
-    $buildArgs = @($project, '-c', 'Release', '--nologo', '-warnaserror')
-} else {
-    throw 'The project version must match manifest.json.'
-}
+$buildArgs = @($project, '-c', 'Release', '--nologo', '-warnaserror')
 if ($OwmlDir) { $buildArgs += "-p:OwmlDir=$OwmlDir" }
 if ($NomaiVrDir) { $buildArgs += "-p:NomaiVrDir=$NomaiVrDir" }
 if ($GameManagedDir) { $buildArgs += "-p:GameManagedDir=$GameManagedDir" }
