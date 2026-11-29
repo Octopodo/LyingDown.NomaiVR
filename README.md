@@ -15,6 +15,7 @@ NomaiVR Lying Down is a free, unofficial add-on that lets you rotate the view in
 - Invert any axis independently in the in-game mod options.
 - Return all three axes to the neutral orientation with a double tap.
 - Keep the camera and hands in sync with 6DOF tracking.
+- Adjust the same view rotation from the cockpit or the map.
 - Carry the view rotation across scene changes and loop resets within the same game session.
 
 ## Requirements

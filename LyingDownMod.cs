@@ -28,11 +28,17 @@ namespace NomaiVRLyingDown
         private Harmony harmony;
         private ulong leftTouchHandle;
         private ulong rightTouchHandle;
+        private readonly TrackedDevicePose_t[] headsetPoses = new TrackedDevicePose_t[OpenVR.k_unTrackedDeviceIndex_Hmd + 1];
 
         private Transform offset;
         private Transform head;
+        private Transform mapOffset;
+        private Transform projectionCameraParent;
+        private Vector3 projectionBasePosition;
+        private Quaternion projectionBaseRotation;
         private Vector3 pivot;
-        private Quaternion rotationAxes = Quaternion.identity;
+        private Quaternion trackingAxes = Quaternion.identity;
+        private Quaternion rigAxes = Quaternion.identity;
         private Quaternion viewRotation = Quaternion.identity;
         private Vector3 rotationDirection = Vector3.one;
         private float rotationSpeed = 1f;
@@ -109,6 +115,7 @@ namespace NomaiVRLyingDown
         private void Update()
         {
             if (harmony == null || !EnsureRig()) return;
+            EnsureMapRig();
 
             if (resetting)
             {
@@ -124,6 +131,27 @@ namespace NomaiVRLyingDown
             }
 
             UpdateGesture(leftTouched, rightTouched, wheelPose);
+        }
+
+        private void LateUpdate()
+        {
+            if (!offset) return;
+
+            var activeCamera = Locator.GetActiveCamera();
+            var parent = activeCamera && activeCamera.transform != head ? activeCamera.transform.parent : null;
+            if (projectionCameraParent != parent) RestoreProjectionCamera();
+            if (!projectionCameraParent)
+            {
+                if (!parent || parent.name != "VrProjectionStoneCameraParent") return;
+                projectionCameraParent = parent;
+                projectionBasePosition = parent.localPosition;
+                projectionBaseRotation = parent.localRotation;
+            }
+
+            // The projection renders from its own tracked camera. Apply the offset to its tracking parent.
+            var displacement = Vector3.Scale(projectionCameraParent.localScale, offset.localPosition);
+            projectionCameraParent.localPosition = projectionBasePosition + projectionBaseRotation * displacement;
+            projectionCameraParent.localRotation = projectionBaseRotation * viewRotation;
         }
 
         private bool TryReadInput(out bool leftTouched, out bool rightTouched, out WheelPose wheelPose)
@@ -197,13 +225,27 @@ namespace NomaiVRLyingDown
                     return;
                 }
 
+                OpenVR.System.GetDeviceToAbsoluteTrackingPose(SteamVR_Settings.instance.trackingSpace, 0f, headsetPoses);
+                var headsetPose = headsetPoses[OpenVR.k_unTrackedDeviceIndex_Hmd];
+                if (!headsetPose.bPoseIsValid)
+                {
+                    CancelGesture();
+                    return;
+                }
+
                 chordHeld = true;
                 dragging = false;
                 pressedAt = now;
                 lastWheelPose = wheelPose;
                 pendingRotation = rotationVelocity = Vector3.zero;
                 resetting = false;
-                if (viewRotation.Equals(Quaternion.identity)) CapturePivotAndAxes();
+                if (viewRotation.Equals(Quaternion.identity)) pivot = head.localPosition;
+                // Match the raw controller axes to the camera's local axes for this drag.
+                trackingAxes = headsetPose.mDeviceToAbsoluteTracking.GetRotation();
+                var activeCamera = Locator.GetActiveCamera();
+                rigAxes = mapOffset && activeCamera && activeCamera.transform.parent == mapOffset
+                    ? activeCamera.transform.localRotation
+                    : head.localRotation;
                 return;
             }
 
@@ -223,7 +265,7 @@ namespace NomaiVRLyingDown
             {
                 var angle = 2f * Mathf.Atan2(axisLength, Mathf.Abs(difference.w)) * Mathf.Rad2Deg;
                 var direction = difference.w < 0f ? -1f : 1f;
-                delta = Quaternion.Inverse(rotationAxes) * axis * (direction * angle / axisLength);
+                delta = Quaternion.Inverse(trackingAxes) * axis * (direction * angle / axisLength);
             }
 
             if (!dragging)
@@ -241,8 +283,9 @@ namespace NomaiVRLyingDown
             delta = rotationVelocity * deltaTime;
             if (delta == Vector3.zero) return;
 
-            var adjustment = Quaternion.AngleAxis(delta.magnitude, rotationAxes * delta.normalized);
-            SetRotation((adjustment * viewRotation).normalized);
+            var adjustment = Quaternion.AngleAxis(delta.magnitude, rigAxes * delta.normalized);
+            // Apply the drag inside the current offset so the visible axes follow the rotated view.
+            SetRotation((viewRotation * adjustment).normalized);
         }
 
         private static bool TryGetWheelRotation(WheelPose previous, WheelPose current, out Quaternion rotation)
@@ -334,35 +377,64 @@ namespace NomaiVRLyingDown
             CancelGesture();
         }
 
-        private void CapturePivotAndAxes()
+        private void EnsureMapRig()
         {
-            pivot = head.localPosition;
-            var right = Vector3.ProjectOnPlane(head.localRotation * Vector3.right, Vector3.up);
-            if (right.sqrMagnitude < 0.01f)
-                right = Vector3.Cross(Vector3.up, head.localRotation * Vector3.forward);
-            rotationAxes = Quaternion.LookRotation(Vector3.Cross(right, Vector3.up));
+            if (mapOffset || LoadManager.GetCurrentScene() != OWScene.SolarSystem) return;
+
+            var root = Locator.GetRootTransform();
+            var camera = root ? root.Find("MapCamera/VrMapCamera") : null;
+            if (!camera) return;
+
+            // MapController owns the orbit and zoom on the parent. Offset only NomaiVR's tracked camera.
+            mapOffset = new GameObject("NomaiVR Lying Down Map Offset").transform;
+            mapOffset.SetParent(camera.parent, false);
+            camera.SetParent(mapOffset, false);
+            SetRotation(viewRotation);
         }
 
         private void SetRotation(Quaternion rotation)
         {
             viewRotation = rotation;
             // Fix the tracked head position captured when the offset started and keep all later poses rigid.
+            var position = pivot - rotation * pivot;
             offset.localRotation = rotation;
-            offset.localPosition = pivot - rotation * pivot;
+            offset.localPosition = position;
+            if (mapOffset)
+            {
+                mapOffset.localRotation = rotation;
+                mapOffset.localPosition = position;
+            }
         }
 
         private void RestoreRig()
         {
-            if (!offset) return;
-            var parent = offset.parent;
+            RestoreProjectionCamera();
+            RestoreTrackingOffset(ref mapOffset);
+            RestoreTrackingOffset(ref offset);
+            head = null;
+        }
+
+        private static void RestoreTrackingOffset(ref Transform trackingOffset)
+        {
+            if (!trackingOffset) return;
+            var parent = trackingOffset.parent;
             if (parent)
             {
-                while (offset.childCount > 0)
-                    offset.GetChild(0).SetParent(parent, false);
+                while (trackingOffset.childCount > 0)
+                    trackingOffset.GetChild(0).SetParent(parent, false);
             }
-            Destroy(offset.gameObject);
-            offset = null;
-            head = null;
+            Destroy(trackingOffset.gameObject);
+            trackingOffset = null;
+        }
+
+        private void RestoreProjectionCamera()
+        {
+            if (projectionCameraParent)
+            {
+                projectionCameraParent.localPosition = projectionBasePosition;
+                projectionCameraParent.localRotation = projectionBaseRotation;
+            }
+            projectionCameraParent = null;
         }
 
         private void OnDisable() => RestoreRig();
